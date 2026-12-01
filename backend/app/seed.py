@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Any
 
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
+    # 交付包按领取批次追加保存，不在示例数据里预置，避免覆盖真实信封编号。
+    "evidence_package": [],
     "site_register": [{'id': 1,
   'status': '待登记',
   'pending': True,
@@ -653,3 +655,7 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '传播次数': '公众传播样例3',
   '备注说明': '公众传播样例3'}]
 }
+
+
+# 图件交付包样例在示例数据定义之后补入，避免覆盖已存在的报告与绘图记录。
+from app import package_seed as _package_seed  # noqa: E402,F401

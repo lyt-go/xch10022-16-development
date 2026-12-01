@@ -65,6 +65,7 @@ npm run dev
 | 发掘日志 | `daily_journal` | 日志档案 | 发掘日期、所属探方、工作内容 |
 | 测绘记录 | `survey_mapping` | 测绘数据 | 测绘对象、测绘方法、控制点数量 |
 | 田野报告 | `field_report` | 报告档案 | 报告编号、所属遗址、报告章节 |
+| 图件交付包 | `evidence_package` | 交付包 | 包编号、信封编号、章节版本、验收页数、签收编号 |
 | 学术论文 | `academic_paper` | 论文档案 | 论文标题、研究遗址、作者团队 |
 | 合作团队 | `cooperation_team` | 团队档案 | 团队名称、所属机构、参与人员 |
 | 公众传播 | `public_outreach` | 传播资料 | 资料名称、传播主题、目标受众 |
@@ -73,5 +74,29 @@ npm run dev
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
 - 各模块的校验和状态流转位于对应的服务文件中。
+
+## 图件交付包
+
+`evidence_package` 把田野报告某一章的图件页汇总成可验收、可外借的证据包：
+
+- 打包前先校验章节版本：只有已核定（校核通过）的章节版本能生成清单，包内每页都带
+  同一版本、页码和归档编号，比例取自对应绘图原稿。
+- 按页码去重：仍在补传、版本不符、文件名页码不符或归档编号重复的页面一律排除，
+  重名页不能补缺件。
+- 每次领取追加新包，旧包、旧信封和已签收编号原样保留；生成失败不写半成品包，
+  重复验收不会覆盖已验收凭据。
+- 验收只受理实际收到的页：章节缺页时状态为“部分验收”，可办理已验收页的分页外借，
+  整章外借会返回“章节未齐”，补齐后重新领包才能整章签出。
+- 外借签出时同时把包编号和签收编号写回对应的绘图档案页，未验收页不标记。
+
+专用接口（除通用 `/api/evidence_package` 查询/导出外）：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/api/evidence-package/preview/{章节id}` | 预览图件清单，不改凭据 |
+| POST | `/api/evidence-package/claim` | 领取交付包，生成包编号和信封编号 |
+| POST | `/api/evidence-package/{id}/actions` | 验收证据包 / 整章外借 / 分页外借 / 签收外借 |
+| GET | `/api/evidence-package/{id}/eligibility` | 单个交付包的外借资格 |
+| GET | `/api/evidence-package/chapter/{章节id}/eligibility` | 章节最新包与旧包、旧信封核对 |
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。

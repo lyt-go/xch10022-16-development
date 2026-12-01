@@ -15,6 +15,9 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
+    # 需要在登记时保留、但不作为列表列的扩展字段（如章节版本、图件页码）。
+    EXTRA_FIELDS: list[str] = []
+    PRESERVE_EXTRA = False
 
     def list_entries(
         self,
@@ -58,6 +61,14 @@ class BaseModuleService:
         rows = store.rows(self.MODULE)
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
         entry.update({field: values.get(field) for field in self.LIST_FIELDS})
+        for field in self.EXTRA_FIELDS:
+            if field in values:
+                entry[field] = values.get(field)
+        if self.PRESERVE_EXTRA:
+            for field, value in values.items():
+                if field in ("id", "status", "pending", "abnormal") or field in entry:
+                    continue
+                entry[field] = value
         entry["status"] = self.STATUS_ORDER[0]
         entry["pending"] = True
         entry["abnormal"] = False

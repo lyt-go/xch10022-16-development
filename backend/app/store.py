@@ -31,19 +31,27 @@ class Store:
         return sqlite3.connect(self.path, timeout=10)
 
     @contextmanager
-    def edit(self, module):
+    def edit_many(self, modules):
+        """一次事务写入多个模块，章节、图件页和证据包的状态一起校验一起落盘。"""
+        names = sorted({name for name in modules if name})
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            snapshots = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, snapshots))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield snapshots
+                for name in names:
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(snapshots[name], ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
+
+    @contextmanager
+    def edit(self, module):
+        with self.edit_many([module]) as snapshots:
+            yield snapshots[module]
 
     @staticmethod
     def read(db, module):
@@ -58,8 +66,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, snapshots = active
+            if module not in snapshots:
+                snapshots[module] = self.read(db, module)
+            return snapshots[module]
         with closing(self.connect()) as db:
             return self.read(db, module)
 

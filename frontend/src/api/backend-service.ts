@@ -1,6 +1,14 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  ChapterEligibility,
+  EntryRow,
+  OverviewResult,
+  PackageRow,
+  PageResult,
+  PreviewResult,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -67,4 +75,45 @@ export async function loadOverview(): Promise<OverviewResult> {
   const response = await request('/api/overview')
   if (!response.ok) throw new Error('运营概览读取失败')
   return await response.json()
+}
+
+// ---- 图件交付包 -----------------------------------------------------------
+export async function previewPackage(chapterId: number): Promise<PreviewResult> {
+  const response = await request(`/api/evidence-package/preview/${chapterId}`)
+  return (await response.json()) as PreviewResult
+}
+
+export async function claimPackage(
+  chapterId: number,
+  operator = '',
+): Promise<ActionResult & { entry?: PackageRow }> {
+  const response = await request('/api/evidence-package/claim', {
+    method: 'POST',
+    body: JSON.stringify({ chapter_id: chapterId, operator }),
+  })
+  return (await response.json()) as ActionResult & { entry?: PackageRow }
+}
+
+export async function runPackageAction(
+  id: number,
+  action: string,
+): Promise<ActionResult & { entry?: PackageRow }> {
+  const response = await request(`/api/evidence-package/${id}/actions`, {
+    method: 'POST',
+    body: JSON.stringify({ action }),
+  })
+  return (await response.json()) as ActionResult & { entry?: PackageRow }
+}
+
+export async function loadChapterEligibility(
+  chapterId: number,
+  packageId?: number,
+): Promise<ChapterEligibility> {
+  const query = packageId ? `?package_id=${packageId}` : ''
+  const response = await request(`/api/evidence-package/chapter/${chapterId}/eligibility${query}`)
+  return (await response.json()) as ChapterEligibility
+}
+
+export async function loadPackages(): Promise<PageResult> {
+  return listEntries('evidence_package')
 }

@@ -29,3 +29,20 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class PackageClaimPayload(BaseModel):
+    """领取交付包：直接指定报告档案 id，不依赖路由层的章节编号猜测。"""
+    chapter_id: int
+    operator: str | None = None
+
+
+class PackageActionPayload(BaseModel):
+    """交付包动作兼容两种 POST 体：{"action": ...} 或 {"values": {"action": ...}}。"""
+    action: str | None = None
+    values: dict[str, Any] = Field(default_factory=dict)
+    remark: str | None = None
+
+    def requested_action(self) -> str:
+        raw = self.action or self.values.get("action") or self.values.get("动作") or ""
+        return str(raw).strip()
